@@ -35,6 +35,15 @@ const deleteUserMutation = useMutation({
 })
 ```
 
+### Types
+
+The type you pass is the type of one item, whether the query holds an array, a paginated response or an infinite query. If you define the query with TanStack Query's `queryOptions()`, leave it out. The key already carries the type:
+
+```typescript
+const usersQuery = queryOptions({ queryKey: ['users'], queryFn: fetchUsers })
+const users = createCacheHelpers(useQueryClient(), usersQuery.queryKey) // each item is a User
+```
+
 ## The Helpers
 
 | Helper | What it does |

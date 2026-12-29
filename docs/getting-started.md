@@ -2,7 +2,7 @@
 
 ## What is TanStack Query Cache Helpers?
 
-TanStack Query Cache Helpers is a library that provides efficient cache mutation utilities for TanStack Query. Instead of the standard approach of invalidating entire caches when data changes, this library allows you to update only the affected records in the cache, leading to better performance and user experience.
+TanStack Query Cache Helpers is a library that provides efficient cache mutation utilities for TanStack Query. Instead of the standard approach of invalidating entire caches when data changes, this allows you to update only the affected records in the cache, and remains reactive in every framework TanStack Query supports, leading to better performance and user experience.
 
 ### The Problem
 
@@ -24,7 +24,7 @@ useMutation({
 
 This approach:
 - ❌ Refetches unnecessary data
-- ❌ Causes loading states for unchanged data
+- ❌ Waits on a second request before the screen updates
 - ❌ Increases network requests
 - ❌ Slows down the UI
 
@@ -43,7 +43,7 @@ useMutation({
 })
 ```
 
-This approach is straight-forward and works for simple cases. However, what about when you updated an existing record? Then it would look something like this:
+This approach is straightforward and works for simple cases. However, what about when you update an existing record? Then it would look something like this:
 ```typescript
 useMutation({
     mutationFn: (updatedUser) => {
@@ -63,7 +63,7 @@ useMutation({
 })
 ```
 
-Here is where complications start coming in play. If you update the user *in-place* in the existing array, it may not trigger a re-render, as the underlying array is still the same one being referenced:
+Here is where complications start coming into play. If you update the user *in-place* in the existing array, it may not trigger a re-render, as the underlying array is still the same one being referenced:
 ```typescript
 queryClient.setQueryData(['users'], (oldData) => {
   const user = oldData.find(user => user.id == response.data.id)
@@ -73,15 +73,15 @@ queryClient.setQueryData(['users'], (oldData) => {
 })
 ```
 
-A subtle difference, but one not immediately apparent (at least to me while I was figuring out how to use Tanstack Query).
+A subtle difference, but one not immediately apparent (at least to me while I was figuring out how to use TanStack Query).
 
 Even still, that is simple enough. What if there are multiple caches that need to be updated? What if you're updating a *sub-item* of one of the users?
 
-You would have to map the existing cache, update just sub-item of that user, and return a new array. If the sub-item was an array itself (an array of the user's comments for example) you would have to also return a new, spreaded array.
+You would have to map the existing cache, update just the sub-item of that user, and return a new array. If the sub-item was an array itself (an array of the user's comments for example) you would have to also return a new, spread array.
 
-For more advanced scenarios, such as a create/update/delete operation on an item an at unknown depth, things get more involved.
+For more advanced scenarios, such as a create/update/delete operation on an item at an unknown depth, things get more involved.
 
-While simple in concept, in practice I found rembering & implementing all these nuances to be worth abstracting into their own helpers. I wanted some simple functions that would properly update the query cache while maintaining full reactivity.
+While simple in concept, in practice I found remembering & implementing all these nuances to be worth abstracting into their own helpers. I wanted some simple functions that would properly update the query cache while maintaining full reactivity.
 
 ### The Solution
 
@@ -144,6 +144,17 @@ const deleteUserMutation = useMutation({
   onSuccess: (_, userId) => users.remove(userId)
 })
 ```
+
+### Types
+
+The type you pass is the type of one item, whether the query holds an array, a paginated response or an infinite query. If you define the query with TanStack Query's `queryOptions()`, leave it out. The key already carries the type:
+
+```typescript
+const usersQuery = queryOptions({ queryKey: ['users'], queryFn: fetchUsers })
+const users = createCacheHelpers(useQueryClient(), usersQuery.queryKey) // each item is a User
+```
+
+See [the item type](/api/#the-item-type) for keys written by hand and untyped responses.
 
 ## The Helpers
 

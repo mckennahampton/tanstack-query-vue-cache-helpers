@@ -14,6 +14,20 @@ Returns the [helpers](#helpers) for one cached query.
 - **`queryKey`** is the query's full key. In Vue it can contain refs, so `['users', page]` always changes the page being shown. In other frameworks, see [keys that change](/examples/#keys-that-change).
 - **`options`** are [below](#options).
 
+### The item type
+
+`User` is the type of one item, not of the whole response. It stays the same whether the query holds `User[]`, `{ data: User[] }` or an infinite query's pages of either.
+
+With a key from TanStack Query's `queryOptions()` or `infiniteQueryOptions()`, leave the type out. It's worked out from what the query function returns, and from `listKey` if you set one:
+
+```typescript
+const usersQuery = queryOptions({ queryKey: ['users'], queryFn: fetchUsers })
+
+const users = createCacheHelpers(queryClient, usersQuery.queryKey) // CacheHelpers<User>
+```
+
+A key written by hand, such as `['users']`, says nothing about the query, so pass the type yourself. Do the same when the query function returns `any`. A type you pass isn't checked against the query.
+
 ## Helpers
 
 ### `upsert(items, { at })`
@@ -67,7 +81,6 @@ If the item isn't cached, or its list hasn't been loaded, nothing happens.
 - **Updates merge.** Fields missing from the new item keep their cached value.
 - **Ids are compared as strings**, so `'5'` from a route matches `5` from an API. Items without an id never match.
 - **Only what changed gets a new reference.** The item is copied along with every list and item above it, which is what makes the framework render it.
-- **A query that hasn't loaded is left alone.** Its first fetch will include the change.
 - **A query with no list throws a `TypeError`** that names the query, since that's a mistake in the key or `listKey`.
 
 ### In a tree
@@ -86,4 +99,4 @@ If the item isn't cached, or its list hasn't been loaded, nothing happens.
 
 ## Types
 
-`CacheHelpers<T>`, `QueryOptions<T>`, `ListOptions<T>`, `UpsertOptions`, `ListField<T>`, `ListItem<T, K>`, `CacheClient` and `Id` are exported too.
+`CacheHelpers<T>`, `QueryOptions<T>`, `ListOptions<T>`, `UpsertOptions`, `ListField<T>`, `ListItem<T, K>`, `Item`, `ItemOfKey<Key, ListKey>`, `CacheClient` and `Id` are exported too.

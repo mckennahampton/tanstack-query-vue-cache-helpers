@@ -7,7 +7,9 @@
  * result back. listOperations works out what the list becomes.
  */
 import { listOperations, toKey } from './listOperations'
-import { type CacheClient, type CacheHelpers, type ListItem, type ListOptions, type QueryOptions } from './types'
+import {
+    type CacheClient, type CacheHelpers, type Item, type ItemOfKey, type ListItem, type ListOptions, type QueryOptions,
+} from './types'
 
 type Change<T> = (pages: T[][]) => T[][]
 
@@ -55,13 +57,36 @@ const isInfinite = (data: Holder): data is { pages: Holder[], pageParams: unknow
  * Helpers that change the items in a cached query without refetching it. The query can hold an array, an object with
  * the array under `listKey` (a paginated response), or an infinite query's pages of either.
  *
+ * A key from `queryOptions()` says what the query holds, so the type of its items is worked out from that.
+ *
  * A query that hasn't loaded is left alone, since its first fetch will bring the change with it.
  */
-export const createCacheHelpers = <T extends object>(
+export function createCacheHelpers<Key extends readonly unknown[], ListKey extends string = 'data'>(
+    queryClient: CacheClient,
+    // TypeScript shows this text as the error for `createCacheHelpers<User[]>`, which it reads as the type of the key
+    queryKey: [ItemOfKey<Key, ListKey>] extends [never] ? 'Pass the type of one item: <User>, not <User[]>' : Key,
+    options?: QueryOptions<ItemOfKey<Key, ListKey>> & { listKey?: ListKey },
+): CacheHelpers<ItemOfKey<Key, ListKey>>
+
+/**
+ * Helpers that change the items in a cached query without refetching it. The query can hold an array, an object with
+ * the array under `listKey` (a paginated response), or an infinite query's pages of either.
+ *
+ * T is the type of one item, whichever of those the query holds: `createCacheHelpers<User>(queryClient, ['users'])`.
+ *
+ * A query that hasn't loaded is left alone, since its first fetch will bring the change with it.
+ */
+export function createCacheHelpers<T extends Item>(
+    queryClient: CacheClient,
+    queryKey: readonly unknown[],
+    options?: QueryOptions<NoInfer<T>>,
+): CacheHelpers<T>
+
+export function createCacheHelpers<T extends object>(
     queryClient: CacheClient,
     queryKey: readonly unknown[],
     { listKey = 'data', ...options }: QueryOptions<T> = {},
-): CacheHelpers<T> => {
+): CacheHelpers<T> {
     const listIn = (holder: Holder): T[] => {
         const list = Array.isArray(holder) ? holder : holder?.[listKey]
         if (Array.isArray(list)) return list
