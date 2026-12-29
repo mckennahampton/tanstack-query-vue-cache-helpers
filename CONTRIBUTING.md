@@ -25,27 +25,24 @@ Thank you for your interest in contributing to TanStack Query Cache Helpers! Thi
 
 3. **Start development**
    ```bash
-   # Start the main development server
-   pnpm dev
-   
-   # Start documentation development server
-   pnpm docs:dev
-   
-   # Run tests
+   # Run the tests
    pnpm test
+
+   # Check the types
+   pnpm types
+
+   # Preview the documentation
+   pnpm docs:dev
    ```
 
 ## 📁 Project Structure
 
 ```
 tanstack-query-vue-cache-helpers/
-├── packages/
-│   ├── core/              # Framework-agnostic core functions
-│   ├── vue/               # Vue-specific composables
-│   └── react/             # React-specific hooks
-├── docs/                  # Documentation
-├── tests/                 # Integration tests
-└── examples/              # Usage examples
+├── src/                 # The package
+├── tests/               # What the helpers do to a cache
+│   └── frameworks/      # That each framework renders it
+└── docs/                # Documentation
 ```
 
 ## 🧪 Testing
@@ -53,17 +50,11 @@ tanstack-query-vue-cache-helpers/
 ### Running Tests
 
 ```bash
-# Run all tests
+# Run all the tests
 pnpm test
 
-# Run tests in watch mode
-pnpm test:watch
-
-# Run tests with coverage
-pnpm test:coverage
-
-# Run tests for specific package
-pnpm --filter @tanstack-query-cache-helpers/vue test
+# Run one framework's
+pnpm test angular
 ```
 
 ### Writing Tests

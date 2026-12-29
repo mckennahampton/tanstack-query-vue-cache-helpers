@@ -1,10 +1,12 @@
 # Examples
 
-These use Vue. For React, import from `@tanstack-query-cache-helpers/react` and `@tanstack/react-query`; the rest is the same. For anything else, see [other frameworks](#other-frameworks).
+These use Vue. In React, change the import, and use state where these use a `ref`. For the rest, see [other frameworks](#other-frameworks).
 
 ```typescript
-import { useCacheHelpers } from '@tanstack-query-cache-helpers/vue'
+import { createCacheHelpers } from 'tanstack-query-cache-helpers'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+
+const queryClient = useQueryClient()
 ```
 
 ## A list and its mutations
@@ -12,7 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 ```typescript
 export const useUsers = () => {
   const queryKey = ['users']
-  const users = useCacheHelpers<User>(queryKey)
+  const users = createCacheHelpers<User>(useQueryClient(), queryKey)
 
   return {
     all: useQuery({ queryKey, queryFn: fetchUsers }),
@@ -31,7 +33,7 @@ export const useUsers = () => {
 ## Comments on a post
 
 ```typescript
-const posts = useCacheHelpers<Post>(['posts'])
+const posts = createCacheHelpers<Post>(queryClient, ['posts'])
 
 useMutation({
   mutationFn: addComment,
@@ -44,7 +46,7 @@ useMutation({
 ## A menu nested to any depth
 
 ```typescript
-const menu = useCacheHelpers<MenuItem>(['menu'], {
+const menu = createCacheHelpers<MenuItem>(queryClient, ['menu'], {
   tree: { children: 'items', parentId: 'parent_id' },
   sort: (a, b) => a.position - b.position
 })
@@ -60,7 +62,7 @@ const page = ref(1)
 const queryKey = ['users', page]
 
 const { data } = useQuery({ queryKey, queryFn: () => fetchUsers(page.value) })
-const users = useCacheHelpers<User>(queryKey) // changes the page being shown
+const users = createCacheHelpers<User>(queryClient, queryKey) // changes the page being shown
 
 users.update(user)
 ```
@@ -74,8 +76,8 @@ onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] })
 ## More than one query at once
 
 ```typescript
-const all = useCacheHelpers<User>(['users'])
-const admins = useCacheHelpers<User>(['users', 'admins'])
+const all = createCacheHelpers<User>(queryClient, ['users'])
+const admins = createCacheHelpers<User>(queryClient, ['users', 'admins'])
 
 useMutation({
   mutationFn: updateUser,
@@ -89,8 +91,6 @@ useMutation({
 ## Changes from a websocket
 
 ```typescript
-import { createCacheHelpers } from '@tanstack-query-cache-helpers/vue'
-
 const users = createCacheHelpers<User>(queryClient, ['users'])
 
 socket.on('user.saved', (user) => users.upsert(user))
@@ -101,10 +101,10 @@ The person who made the change gets it twice, from the mutation and from the soc
 
 ## Other frameworks
 
-Install `@tanstack-query-cache-helpers/core` and give `createCacheHelpers` your app's query client. In Angular:
+Give `createCacheHelpers` the query client from your framework's adapter. In Angular:
 
 ```typescript
-import { createCacheHelpers } from '@tanstack-query-cache-helpers/core'
+import { createCacheHelpers } from 'tanstack-query-cache-helpers'
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query'
 
 @Component({ /* ... */ })
@@ -120,11 +120,15 @@ export class UsersComponent {
 }
 ```
 
-The key is read once, when the helpers are created. If yours depends on a signal, create them at the time of the change:
+In Svelte, Solid and Preact, it's `useQueryClient()`, as in Vue and React. In Lit, pass the `QueryClient` you gave your `QueryClientProvider`.
+
+## Keys that change
+
+The key is read when the helpers are created, except for refs in Vue. If yours depends on a signal or on state, create the helpers at the time of the change:
 
 ```typescript
 onSuccess: (response) => {
-  createCacheHelpers<User>(this.queryClient, ['users', this.page()]).update(response.data)
+  createCacheHelpers<User>(queryClient, ['users', page()]).update(response.data)
 }
 ```
 
@@ -133,9 +137,8 @@ onSuccess: (response) => {
 Change the cache before the server answers, and put it back if the request fails. Restoring a snapshot is safer than undoing the change by hand.
 
 ```typescript
-const queryClient = useQueryClient()
 const queryKey = ['users']
-const users = useCacheHelpers<User>(queryKey)
+const users = createCacheHelpers<User>(queryClient, queryKey)
 
 useMutation({
   mutationFn: createUser,
@@ -176,7 +179,7 @@ You don't need to mock the helpers. Give them a real `QueryClient` and check wha
 
 ```typescript
 import { QueryClient } from '@tanstack/vue-query'
-import { createCacheHelpers } from '@tanstack-query-cache-helpers/vue'
+import { createCacheHelpers } from 'tanstack-query-cache-helpers'
 
 it('adds the saved user', () => {
   const queryClient = new QueryClient()

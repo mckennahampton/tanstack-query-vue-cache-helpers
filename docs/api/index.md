@@ -1,26 +1,18 @@
 # API Reference
 
-## `useCacheHelpers`
-
-```typescript
-import { useCacheHelpers } from '@tanstack-query-cache-helpers/vue' // or /react
-
-const users = useCacheHelpers<User>(queryKey, options)
-```
-
-Returns the [helpers](#helpers) for one cached query. Call it where you'd call `useQueryClient`: in `setup` in Vue, or in a component or hook in React.
-
-`queryKey` is the query's full key. In Vue it can contain refs, so `['users', page]` always changes the page being shown.
-
 ## `createCacheHelpers`
 
 ```typescript
-import { createCacheHelpers } from '@tanstack-query-cache-helpers/vue' // or /react, or /core
+import { createCacheHelpers } from 'tanstack-query-cache-helpers'
 
 const users = createCacheHelpers<User>(queryClient, queryKey, options)
 ```
 
-The same helpers for code outside a component, such as a websocket handler. `core` has only this function. It works with any TanStack Query adapter, including Angular, Svelte, Solid, Preact and Lit, and with plain JavaScript. See [other frameworks](/examples/#other-frameworks).
+Returns the [helpers](#helpers) for one cached query.
+
+- **`queryClient`** is your app's query client. In a component, get it the way your framework's adapter does, such as `useQueryClient()`. Outside one, such as in a websocket handler, pass the client itself.
+- **`queryKey`** is the query's full key. In Vue it can contain refs, so `['users', page]` always changes the page being shown. In other frameworks, see [keys that change](/examples/#keys-that-change).
+- **`options`** are [below](#options).
 
 ## Helpers
 
@@ -94,4 +86,4 @@ If the item isn't cached, or its list hasn't been loaded, nothing happens.
 
 ## Types
 
-`CacheHelpers<T>`, `QueryOptions<T>`, `ListOptions<T>`, `UpsertOptions`, `ListField<T>`, `ListItem<T, K>` and `Id` are exported from every package.
+`CacheHelpers<T>`, `QueryOptions<T>`, `ListOptions<T>`, `UpsertOptions`, `ListField<T>`, `ListItem<T, K>`, `CacheClient` and `Id` are exported too.

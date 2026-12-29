@@ -88,7 +88,7 @@ While simple in concept, in practice I found rembering & implementing all these 
 With TanStack Query Cache Helpers, you can update your cache using the response from your mutation API calls:
 
 ```typescript
-const users = useCacheHelpers<User>(['users'])
+const users = createCacheHelpers<User>(queryClient, ['users'])
 
 // After creating or updating a user
 useMutation({
@@ -112,36 +112,17 @@ This approach:
 
 ## Installation
 
-### Prerequisites
-
-- Vue 3.x or React 18.x
-- TanStack Query v5.x
-
-### Install the Package
-
-**For Vue:**
 ```bash
-npm install @tanstack-query-cache-helpers/vue
-# or
-yarn add @tanstack-query-cache-helpers/vue
-# or
-pnpm add @tanstack-query-cache-helpers/vue
+npm install tanstack-query-cache-helpers
 ```
 
-**For React:**
-```bash
-npm install @tanstack-query-cache-helpers/react
-# or
-yarn add @tanstack-query-cache-helpers/react
-# or
-pnpm add @tanstack-query-cache-helpers/react
-```
+It works with TanStack Query v5 in Vue, React, Angular, Svelte, Solid, Preact, Lit and plain JavaScript, and has no dependencies.
 
 ## Basic Usage
 
 ```typescript
-import { useCacheHelpers } from '@tanstack-query-cache-helpers/vue' // or /react
-import { useQuery, useMutation } from '@tanstack/vue-query' // or react-query
+import { createCacheHelpers } from 'tanstack-query-cache-helpers'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query' // or react-query
 
 interface User {
   id: number
@@ -151,7 +132,7 @@ interface User {
 
 const queryKey = ['users']
 const { data } = useQuery({ queryKey, queryFn: fetchUsers })
-const users = useCacheHelpers<User>(queryKey)
+const users = createCacheHelpers<User>(useQueryClient(), queryKey)
 
 const saveUserMutation = useMutation({
   mutationFn: saveUser,
@@ -178,7 +159,7 @@ Each takes one item or an array. Updates merge, so fields missing from a respons
 ### A list inside an item
 
 ```typescript
-const users = useCacheHelpers<User>(['users'])
+const users = createCacheHelpers<User>(queryClient, ['users'])
 
 users.within(userId, 'posts').upsert(post)
 users.within(userId, 'posts').remove(postId)
@@ -189,7 +170,7 @@ users.within(userId, 'posts').remove(postId)
 Say where an item keeps its children and its parent's id, and the same helpers work on the whole tree. An item whose parent changes moves with its children.
 
 ```typescript
-const menu = useCacheHelpers<MenuItem>(['menu'], {
+const menu = createCacheHelpers<MenuItem>(queryClient, ['menu'], {
   tree: { children: 'items', parentId: 'parent_id' }
 })
 
@@ -200,32 +181,26 @@ menu.remove(itemId) // wherever it is
 ### Other options
 
 ```typescript
-useCacheHelpers<Bin>(['bins'], {
+createCacheHelpers<Bin>(queryClient, ['bins'], {
   id: bin => `${bin.warehouse}-${bin.name}`, // or a property name; defaults to 'id'
   sort: (a, b) => a.name.localeCompare(b.name) // keeps the list in order after every change
 })
 ```
-
-Outside a component, such as in a websocket handler, use `createCacheHelpers(queryClient, queryKey, options)`.
 
 ### Paginated and infinite queries
 
 A query can hold an array, a paginated response, or an infinite query's pages of either. In a response object the list is read from `data`; if yours is somewhere else, set `listKey`:
 
 ```typescript
-useCacheHelpers<User>(['users', page], { listKey: 'results' })
+createCacheHelpers<User>(queryClient, ['users', page], { listKey: 'results' })
 ```
 
 In an infinite query, `update` and `remove` find an item on any page. `upsert` adds new items to the first page, or to the last with `{ at: 'end' }`.
 
 Only the list changes. Counts such as `total` stay as the server sent them, so refetch if you show one after adding or removing.
 
-## TypeScript Support
-
-The library is fully typed and provides excellent TypeScript support for both Vue and React:
-
 ## Next Steps
 
-- Check out the [API Reference](/api/) for detailed documentation of all available functions
+- Check out the [API Reference](/api/) for every option
 - Explore [Examples](/examples/) to see real-world usage patterns
 - See how to handle [optimistic updates](/examples/#optimistic-updates) and [testing](/examples/#testing)

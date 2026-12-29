@@ -1,29 +1,80 @@
 {
-  "name": "tanstack-query-vue-cache-helpers",
+  "name": "tanstack-query-cache-helpers",
   "version": "0.1.0",
-  "private": true,
-  "description": "Efficient cache mutations for TanStack Query - update only what changed, not everything",
+  "description": "Add, change and remove items in a TanStack Query cache, at any depth, without refetching. Works with every framework TanStack Query does",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mckennahampton/tanstack-query-vue-cache-helpers.git"
+  },
+  "keywords": [
+    "tanstack",
+    "tanstack-query",
+    "vue-query",
+    "react-query",
+    "svelte-query",
+    "solid-query",
+    "angular-query",
+    "cache"
+  ],
   "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
   "scripts": {
-    "build": "pnpm -r build",
-    "dev": "pnpm -r dev",
-    "lint": "pnpm -r lint",
-    "clean": "pnpm -r clean",
-    "test": "pnpm -r test",
-    "docs:dev": "vitepress dev docs --host",
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "test": "vitest run",
+    "types": "tsc",
+    "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs"
+    "docs:preview": "vitepress preview docs",
+    "prepack": "npm run build"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
-    "@vitejs/plugin-vue": "^5.0.0",
-    "@vitest/coverage-v8": "^1.0.0",
-    "@vue/runtime-core": "^3.0.0",
-    "eslint": "^8.0.0",
-    "jsdom": "^24.0.0",
-    "typescript": "^5.0.0",
+    "@angular/common": "^21.2.28",
+    "@angular/compiler": "^21.2.28",
+    "@angular/core": "^21.2.28",
+    "@angular/platform-browser": "^21.2.28",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tanstack/angular-query": "^5.109.0",
+    "@tanstack/lit-query": "^0.3.4",
+    "@tanstack/preact-query": "^5.109.0",
+    "@tanstack/query-core": "^5.109.0",
+    "@tanstack/react-query": "^5.109.0",
+    "@tanstack/solid-query": "^5.109.0",
+    "@tanstack/svelte-query": "^6.4.15",
+    "@tanstack/vue-query": "^5.109.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.0.0",
+    "jsdom": "^29.1.1",
+    "lit": "^3.3.3",
+    "preact": "^11.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rxjs": "^7.8.2",
+    "solid-js": "^1.9.21",
+    "svelte": "^5.63.0",
+    "tsup": "^8.4.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
     "vitepress": "^1.6.3",
-    "vitest": "^3.0.0",
-    "vue": "^3.0.0"
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48"
   }
 }

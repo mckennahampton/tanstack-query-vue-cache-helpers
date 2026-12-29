@@ -1,25 +1,16 @@
-// vitest.config.ts
+import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vitest/config'
-import vue from '@vitejs/plugin-vue'
-import path from 'path'
+
+// Svelte and Solid resolve to their server builds in Node, and those never render a change
+const conditions = ['browser', 'development']
 
 export default defineConfig({
-  plugins: [vue()],
-  test: {
-    root: './',
-    globals: true,
-    environment: 'jsdom',
-    setupFiles: ['./vitest.setup.ts'],
-    coverage: {
-      reporter: ['text', 'json', 'html'],
-      provider: 'v8',
-      enabled: true,
-      include: ['**/*.ts'],
-    }
-  },
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src')
-    }
-  }
+    plugins: [svelte()],
+    resolve: { conditions },
+    ssr: { resolve: { conditions } },
+    test: {
+        environment: 'jsdom',
+        include: ['tests/**/*.spec.ts'],
+        server: { deps: { inline: [/svelte/, /solid/] } },
+    },
 })

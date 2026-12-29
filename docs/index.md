@@ -24,11 +24,9 @@ features:
     details: The same three helpers work on a list, a list inside an item, and a tree.
   - title: 📄 Paginated and Infinite Queries
     details: Changes an item on whichever page it is, and leaves the other pages alone.
-  - title: ⚡ Framework Support
-    details: Built for Vue 3 and React with TanStack Query v5, featuring proper reactivity, TypeScript support, and framework-specific optimizations.
-  - title: 🔧 Framework Agnostic Core
-    details: Core functionality is framework-agnostic, with Vue and React-specific implementations for seamless integration.
+  - title: ⚡ Every Framework
+    details: One package for Vue, React, Angular, Svelte, Solid, Preact, Lit and plain JavaScript, tested in each.
   - title: 📦 Zero Dependencies
-    details: Lightweight library with no additional dependencies beyond TanStack Query and your chosen framework.
+    details: Nothing to install beyond TanStack Query itself.
 ---
 
