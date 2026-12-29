@@ -20,10 +20,10 @@ hero:
 features:
   - title: 🚀 Efficient Cache Updates
     details: Add, update, or remove items from your TanStack Query cache without invalidating entire caches. Only update what actually changed.
-  - title: 🔍 Deep Object Operations
-    details: Perform updates or removals on nested items deep within your cached data structures with precise control.
-  - title: 🎯 Granular Control
-    details: Refresh partial items, remove specific sub-items, or clear/refresh the entire cache for a query key with fine-grained operations.
+  - title: 🔍 Any Depth
+    details: The same three helpers work on a list, a list inside an item, and a tree.
+  - title: 📄 Paginated and Infinite Queries
+    details: Changes an item on whichever page it is, and leaves the other pages alone.
   - title: ⚡ Framework Support
     details: Built for Vue 3 and React with TanStack Query v5, featuring proper reactivity, TypeScript support, and framework-specific optimizations.
   - title: 🔧 Framework Agnostic Core

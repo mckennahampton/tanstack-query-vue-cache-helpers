@@ -5,19 +5,17 @@ Efficient cache mutations for TanStack Query - update only what changed, not eve
 ## 🚀 Features
 
 - **Efficient Cache Updates**: Add, update, or remove items from your TanStack Query cache without invalidating entire caches
-- **Deep Object Operations**: Perform updates or removals on nested items deep within your cached data structures
-- **Granular Control**: Refresh partial items, remove specific sub-items, or clear/refresh the entire cache for a query key
+- **Any Depth**: The same three helpers work on a list, a list inside an item, and a tree
+- **Paginated and Infinite Queries**: Changes an item on whichever page it is
 - **Framework Support**: Built for Vue 3 and React with TanStack Query v5, featuring proper reactivity, TypeScript support, and framework-specific optimizations
 - **Framework Agnostic Core**: Core functionality is framework-agnostic, with Vue and React-specific implementations for seamless integration
 - **Zero Dependencies**: Lightweight library with no additional dependencies beyond TanStack Query and your chosen framework
 
 ## 📖 Documentation
 
-📚 **[View Full Documentation](https://your-docs-url.com)**
-
-- [Getting Started](https://your-docs-url.com/getting-started)
-- [API Reference](https://your-docs-url.com/api/)
-- [Examples](https://your-docs-url.com/examples/)
+- [Getting Started](docs/getting-started.md)
+- [API Reference](docs/api/index.md)
+- [Examples](docs/examples/index.md)
 
 ## 🏗️ Architecture
 
@@ -52,10 +50,9 @@ pnpm add @tanstack-query-cache-helpers/react
 
 ### Basic Usage
 
-**Vue:**
 ```typescript
-import { useTanstackCacheHelpers } from '@tanstack-query-cache-helpers/vue'
-import { useQuery, useMutation } from '@tanstack/vue-query'
+import { useCacheHelpers } from '@tanstack-query-cache-helpers/vue' // or /react
+import { useQuery, useMutation } from '@tanstack/vue-query' // or react-query
 
 interface User {
   id: number
@@ -64,99 +61,75 @@ interface User {
 }
 
 const queryKey = ['users']
-const { data: users } = useQuery({
-  queryKey,
-  queryFn: () => fetchUsers()
+const { data } = useQuery({ queryKey, queryFn: fetchUsers })
+const users = useCacheHelpers<User>(queryKey)
+
+const saveUserMutation = useMutation({
+  mutationFn: saveUser,
+  onSuccess: (response) => users.upsert(response.data)
 })
 
-const helpers = useTanstackCacheHelpers<User>(queryKey)
-
-// Create user mutation
-const createUserMutation = useMutation({
-  mutationFn: createUser,
-  onSuccess: (response) => {
-    helpers.addToCache({
-      item: response.data,
-      placement: 'start'
-    })
-  }
-})
-
-// Update user mutation
-const updateUserMutation = useMutation({
-  mutationFn: updateUser,
-  onSuccess: (response) => {
-    helpers.updateItem({
-      item: response.data,
-      identityKey: 'id'
-    })
-  }
-})
-
-// Delete user mutation
 const deleteUserMutation = useMutation({
   mutationFn: deleteUser,
-  onSuccess: (_, variables) => {
-    helpers.removeItem({
-      target: variables.userId,
-      identityKey: 'id'
-    })
-  }
+  onSuccess: (_, userId) => users.remove(userId)
 })
 ```
 
-**React:**
+## The Helpers
+
+| Helper | What it does |
+| --- | --- |
+| `upsert(items, { at })` | Merges each item into the cached one with the same id, or adds it. `at` is `'start'` (default) or `'end'` |
+| `update(items)` | Merges each item into the cached one with the same id, and ignores items that aren't cached |
+| `remove(ids)` | Removes items by id |
+| `within(id, field)` | The same helpers, for a list held by one item |
+
+Each takes one item or an array. Updates merge, so fields missing from a response keep their cached value. A query that hasn't loaded yet is left alone.
+
+### A list inside an item
+
 ```typescript
-import { useTanstackCacheHelpers } from '@tanstack-query-cache-helpers/react'
-import { useQuery, useMutation } from '@tanstack/react-query'
+const users = useCacheHelpers<User>(['users'])
 
-interface User {
-  id: number
-  name: string
-  email: string
-}
+users.within(userId, 'posts').upsert(post)
+users.within(userId, 'posts').remove(postId)
+```
 
-const queryKey = ['users']
-const { data: users } = useQuery({
-  queryKey,
-  queryFn: () => fetchUsers()
+### Items nested to any depth
+
+Say where an item keeps its children and its parent's id, and the same helpers work on the whole tree. An item whose parent changes moves with its children.
+
+```typescript
+const menu = useCacheHelpers<MenuItem>(['menu'], {
+  tree: { children: 'items', parentId: 'parent_id' }
 })
 
-const helpers = useTanstackCacheHelpers<User>(queryKey)
+menu.upsert(item) // goes under its parent
+menu.remove(itemId) // wherever it is
+```
 
-// Create user mutation
-const createUserMutation = useMutation({
-  mutationFn: createUser,
-  onSuccess: (response) => {
-    helpers.addToCache({
-      item: response.data,
-      placement: 'start'
-    })
-  }
-})
+### Other options
 
-// Update user mutation
-const updateUserMutation = useMutation({
-  mutationFn: updateUser,
-  onSuccess: (response) => {
-    helpers.updateItem({
-      item: response.data,
-      identityKey: 'id'
-    })
-  }
-})
-
-// Delete user mutation
-const deleteUserMutation = useMutation({
-  mutationFn: deleteUser,
-  onSuccess: (_, variables) => {
-    helpers.removeItem({
-      target: variables.userId,
-      identityKey: 'id'
-    })
-  }
+```typescript
+useCacheHelpers<Bin>(['bins'], {
+  id: bin => `${bin.warehouse}-${bin.name}`, // or a property name; defaults to 'id'
+  sort: (a, b) => a.name.localeCompare(b.name) // keeps the list in order after every change
 })
 ```
+
+Outside a component, such as in a websocket handler, use `createCacheHelpers(queryClient, queryKey, options)`.
+
+### Paginated and infinite queries
+
+A query can hold an array, a paginated response, or an infinite query's pages of either. In a response object the list is read from `data`; if yours is somewhere else, set `listKey`:
+
+```typescript
+useCacheHelpers<User>(['users', page], { listKey: 'results' })
+```
+
+In an infinite query, `update` and `remove` find an item on any page. `upsert` adds new items to the first page, or to the last with `{ at: 'end' }`.
+
+Only the list changes. Counts such as `total` stay as the server sent them, so refetch if you show one after adding or removing.
 
 ## 🎯 Why Use Cache Helpers?
 
@@ -178,40 +151,21 @@ This approach:
 
 ### The Solution
 
-With TanStack Query Cache Helpers, you can efficiently update your cache using the response from your mutation API calls:
+With TanStack Query Cache Helpers, you can update your cache using the response from your mutation API calls:
 
 ```typescript
-// After creating a new user
-const createUserMutation = useMutation({
-  mutationFn: createUser,
-  onSuccess: (response) => {
-    helpers.addToCache({ 
-      item: response.data, 
-      placement: 'start' 
-    })
-  }
-})
+const users = useCacheHelpers<User>(['users'])
 
-// After updating a user
-const updateUserMutation = useMutation({
-  mutationFn: updateUser,
-  onSuccess: (response) => {
-    helpers.updateItem({ 
-      item: response.data, 
-      identityKey: 'id' 
-    })
-  }
+// After creating or updating a user
+useMutation({
+  mutationFn: saveUser,
+  onSuccess: (response) => users.upsert(response.data)
 })
 
 // After deleting a user
-const deleteUserMutation = useMutation({
+useMutation({
   mutationFn: deleteUser,
-  onSuccess: (_, variables) => {
-    helpers.removeItem({ 
-      target: variables.userId, 
-      identityKey: 'id' 
-    })
-  }
+  onSuccess: (_, userId) => users.remove(userId)
 })
 ```
 

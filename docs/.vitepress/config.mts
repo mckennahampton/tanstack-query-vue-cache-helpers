@@ -15,33 +15,14 @@ export default defineConfig({
     outline: {
       level: 'deep'
     },
-    sidebar: {
-      '/api/': [
-        {
-          text: 'API Reference',
-          items: [
-            { text: 'Overview', link: '/api/' },
-            { text: 'useTanstackCacheHelpers', link: '/api/use-tanstack-cache-helpers' },
-            { text: 'Core Functions', link: '/api/core-functions' },
-            { text: 'Types', link: '/api/types' }
-          ]
-        }
-      ],
-      '/examples/': [
-        {
-          text: 'Examples',
-          items: [
-            { text: 'Overview', link: '/examples/' },
-            { text: 'Basic Operations', link: '/examples/basic-operations' },
-            { text: 'Deep Operations', link: '/examples/deep-operations' },
-            { text: 'Advanced Patterns', link: '/examples/advanced-patterns' }
-          ]
-        }
-      ]
-    },
+    sidebar: [
+      { text: 'Getting Started', link: '/getting-started' },
+      { text: 'API Reference', link: '/api/' },
+      { text: 'Examples', link: '/examples/' }
+    ],
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/your-username/tanstack-query-vue-cache-helpers' }
+      { icon: 'github', link: 'https://github.com/mckennahampton/tanstack-query-vue-cache-helpers' }
     ],
 
     footer: {

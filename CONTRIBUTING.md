@@ -14,7 +14,7 @@ Thank you for your interest in contributing to TanStack Query Cache Helpers! Thi
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-username/tanstack-query-vue-cache-helpers.git
+   git clone https://github.com/mckennahampton/tanstack-query-vue-cache-helpers.git
    cd tanstack-query-vue-cache-helpers
    ```
 
@@ -42,7 +42,7 @@ tanstack-query-vue-cache-helpers/
 ├── packages/
 │   ├── core/              # Framework-agnostic core functions
 │   ├── vue/               # Vue-specific composables
-│   └── react/             # React-specific hooks (coming soon)
+│   └── react/             # React-specific hooks
 ├── docs/                  # Documentation
 ├── tests/                 # Integration tests
 └── examples/              # Usage examples
@@ -244,7 +244,7 @@ Other approaches you've considered
 
 ## 📄 Code of Conduct
 
-This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code.
+This project follows the [Contributor Covenant Code of Conduct](https://www.contributor-covenant.org/version/2/1/code_of_conduct/). By participating, you are expected to uphold this code.
 
 ## 📝 License
 

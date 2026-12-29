@@ -1,218 +1,189 @@
 # Examples
 
-This section provides comprehensive examples of how to use TanStack Query Cache Helpers in real-world scenarios.
+These use Vue. For React, import from `@tanstack-query-cache-helpers/react` and `@tanstack/react-query`; the rest is the same. For anything else, see [other frameworks](#other-frameworks).
 
-## Example Categories
-
-### [Basic Operations](/examples/basic-operations)
-Learn the fundamental cache operations:
-- Adding new items to the cache
-- Updating existing items
-- Removing items from the cache
-- Clearing the entire cache
-- Refreshing cache with new data
-
-### [Deep Operations](/examples/deep-operations)
-Master complex nested data operations:
-- Updating nested objects and arrays
-- Removing items from nested structures
-- Partial updates of complex objects
-- Managing relationships between data
-
-### [Advanced Patterns](/examples/advanced-patterns)
-Explore advanced usage patterns:
-- Optimistic updates
-- Batch operations
-- Error handling strategies
-- Performance optimizations
-- Integration with mutations
-
-## Common Use Cases
-
-### User Management
 ```typescript
-// Add a new user
-await helpers.addToCache({
-  item: { id: 1, name: 'John Doe', email: 'john@example.com' },
-  placement: 'start'
-})
-
-// Update user profile
-await helpers.updateItem({
-  item: { id: 1, name: 'John Smith', email: 'john@example.com' },
-  identityKey: 'id'
-})
-
-// Delete user
-await helpers.removeItem({
-  target: 1,
-  identityKey: 'id'
-})
+import { useCacheHelpers } from '@tanstack-query-cache-helpers/vue'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 ```
 
-### Blog Posts with Comments
-```typescript
-// Add a comment to a post
-await helpers.refreshPartialItem({
-  targetKeyValue: 1, // Post ID
-  identityKey: 'id',
-  updateKey: 'comments',
-  updatedContent: { id: 1, text: 'Great post!', authorId: 2 },
-  updatedItemsIdentityKey: 'id'
-})
-
-// Remove a comment from a post
-await helpers.removeSubItem({
-  targetKeyValue: 1, // Post ID
-  identityKey: 'id',
-  subItemsKey: 'comments',
-  removalKeyValue: 1, // Comment ID
-  removalKey: 'id'
-})
-```
-
-### E-commerce Products
-```typescript
-// Update product inventory
-await helpers.updateItem({
-  item: { id: 1, name: 'Product', price: 29.99, stock: 5 },
-  identityKey: 'id'
-})
-
-// Add product to category
-await helpers.refreshPartialItem({
-  targetKeyValue: 'electronics', // Category ID
-  identityKey: 'id',
-  updateKey: 'products',
-  updatedContent: { id: 1, name: 'New Product', price: 99.99 },
-  updatedItemsIdentityKey: 'id'
-})
-```
-
-## Best Practices
-
-### 1. Type Safety
-Always define proper TypeScript interfaces for your data:
+## A list and its mutations
 
 ```typescript
-interface User {
-  id: number
-  name: string
-  email: string
-  posts: Post[]
-}
+export const useUsers = () => {
+  const queryKey = ['users']
+  const users = useCacheHelpers<User>(queryKey)
 
-const helpers = useTanstackCacheHelpers<User>(['users'])
-```
-
-### 2. Error Handling
-Check if the cache is initialized before operations:
-
-```typescript
-if (helpers.isQueryInitialized()) {
-  await helpers.addToCache({ item: newUser })
-} else {
-  console.warn('Cache not initialized')
+  return {
+    all: useQuery({ queryKey, queryFn: fetchUsers }),
+    save: useMutation({
+      mutationFn: saveUser,
+      onSuccess: (response) => users.upsert(response.data)
+    }),
+    destroy: useMutation({
+      mutationFn: deleteUser,
+      onSuccess: (_, userId) => users.remove(userId)
+    })
+  }
 }
 ```
 
-### 3. Optimistic Updates
-Use cache helpers for optimistic updates:
+## Comments on a post
 
 ```typescript
-// Optimistically add user
-await helpers.addToCache({ item: newUser, placement: 'start' })
+const posts = useCacheHelpers<Post>(['posts'])
 
-// Make API call
-const response = await createUser(newUser)
-
-// Update with server response
-await helpers.updateItem({ item: response.data, identityKey: 'id' })
+useMutation({
+  mutationFn: addComment,
+  onSuccess: ({ data: comment }) => {
+    posts.within(comment.post_id, 'comments').upsert(comment, { at: 'end' })
+  }
+})
 ```
 
-### 4. Batch Operations
-Group related operations together:
+## A menu nested to any depth
 
 ```typescript
-// Batch multiple updates
-await Promise.all([
-  helpers.updateItem({ item: user1, identityKey: 'id' }),
-  helpers.updateItem({ item: user2, identityKey: 'id' }),
-  helpers.removeItem({ target: [3, 4], identityKey: 'id' })
-])
+const menu = useCacheHelpers<MenuItem>(['menu'], {
+  tree: { children: 'items', parentId: 'parent_id' },
+  sort: (a, b) => a.position - b.position
+})
+
+menu.upsert(item) // goes under its parent, or moves there if its parent changed
+menu.remove(itemId) // takes its children with it
 ```
 
-## Integration Patterns
+## A paginated table
 
-### With TanStack Query Mutations
 ```typescript
-const createUserMutation = useMutation({
+const page = ref(1)
+const queryKey = ['users', page]
+
+const { data } = useQuery({ queryKey, queryFn: () => fetchUsers(page.value) })
+const users = useCacheHelpers<User>(queryKey) // changes the page being shown
+
+users.update(user)
+```
+
+A new item may belong on another page, and the total changes with it, so refetch after creating one:
+
+```typescript
+onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] })
+```
+
+## More than one query at once
+
+```typescript
+const all = useCacheHelpers<User>(['users'])
+const admins = useCacheHelpers<User>(['users', 'admins'])
+
+useMutation({
+  mutationFn: updateUser,
+  onSuccess: ({ data: user }) => {
+    all.upsert(user)
+    admins.update(user) // only if they're already in it
+  }
+})
+```
+
+## Changes from a websocket
+
+```typescript
+import { createCacheHelpers } from '@tanstack-query-cache-helpers/vue'
+
+const users = createCacheHelpers<User>(queryClient, ['users'])
+
+socket.on('user.saved', (user) => users.upsert(user))
+socket.on('user.deleted', ({ id }) => users.remove(id))
+```
+
+The person who made the change gets it twice, from the mutation and from the socket. `upsert` doesn't add it a second time.
+
+## Other frameworks
+
+Install `@tanstack-query-cache-helpers/core` and give `createCacheHelpers` your app's query client. In Angular:
+
+```typescript
+import { createCacheHelpers } from '@tanstack-query-cache-helpers/core'
+import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query'
+
+@Component({ /* ... */ })
+export class UsersComponent {
+  users = createCacheHelpers<User>(inject(QueryClient), ['users'])
+
+  query = injectQuery(() => ({ queryKey: ['users'], queryFn: fetchUsers }))
+
+  save = injectMutation(() => ({
+    mutationFn: saveUser,
+    onSuccess: (response) => this.users.upsert(response.data)
+  }))
+}
+```
+
+The key is read once, when the helpers are created. If yours depends on a signal, create them at the time of the change:
+
+```typescript
+onSuccess: (response) => {
+  createCacheHelpers<User>(this.queryClient, ['users', this.page()]).update(response.data)
+}
+```
+
+## Optimistic updates
+
+Change the cache before the server answers, and put it back if the request fails. Restoring a snapshot is safer than undoing the change by hand.
+
+```typescript
+const queryClient = useQueryClient()
+const queryKey = ['users']
+const users = useCacheHelpers<User>(queryKey)
+
+useMutation({
   mutationFn: createUser,
-  onSuccess: (newUser) => {
-    helpers.addToCache({ item: newUser, placement: 'start' })
+  onMutate: async (newUser) => {
+    // A refetch that's under way would overwrite the change
+    await queryClient.cancelQueries({ queryKey })
+
+    const previous = queryClient.getQueryData<User[]>(queryKey)
+    const temporaryId = -Date.now()
+    users.upsert({ ...newUser, id: temporaryId })
+
+    return { previous, temporaryId }
+  },
+  onSuccess: (response, _, { temporaryId }) => {
+    // Swap the temporary item for the real one
+    users.remove(temporaryId)
+    users.upsert(response.data)
+  },
+  onError: (_, __, context) => {
+    queryClient.setQueryData(queryKey, context?.previous)
   }
 })
 ```
 
-### With Vue Composables
+Updating and deleting work the same way, without the temporary id.
+
+## Retrying a failed request
+
+The helpers only change the cache, so there's nothing in them to retry. TanStack Query can retry the mutation itself:
+
 ```typescript
-const useUserManagement = () => {
-  const helpers = useTanstackCacheHelpers<User>(['users'])
-  
-  const addUser = async (user: Omit<User, 'id'>) => {
-    const newUser = await createUser(user)
-    await helpers.addToCache({ item: newUser, placement: 'start' })
-    return newUser
-  }
-  
-  const updateUser = async (user: User) => {
-    const updatedUser = await updateUserAPI(user)
-    await helpers.updateItem({ item: updatedUser, identityKey: 'id' })
-    return updatedUser
-  }
-  
-  return { addUser, updateUser }
-}
+useMutation({ mutationFn: saveUser, retry: 3 })
 ```
 
-### With Form Handling
+## Testing
+
+You don't need to mock the helpers. Give them a real `QueryClient` and check what it holds:
+
 ```typescript
-const handleSubmit = async (formData: UserForm) => {
-  try {
-    // Optimistic update
-    await helpers.addToCache({
-      item: { id: Date.now(), ...formData },
-      placement: 'start'
-    })
-    
-    // API call
-    const response = await createUser(formData)
-    
-    // Update with real data
-    await helpers.updateItem({
-      item: response.data,
-      identityKey: 'id'
-    })
-  } catch (error) {
-    // Revert optimistic update
-    await helpers.removeItem({
-      target: Date.now(),
-      identityKey: 'id'
-    })
-  }
-}
+import { QueryClient } from '@tanstack/vue-query'
+import { createCacheHelpers } from '@tanstack-query-cache-helpers/vue'
+
+it('adds the saved user', () => {
+  const queryClient = new QueryClient()
+  queryClient.setQueryData(['users'], [{ id: 1, name: 'Ada' }])
+
+  createCacheHelpers<User>(queryClient, ['users']).upsert({ id: 2, name: 'Grace' })
+
+  expect(queryClient.getQueryData(['users'])).toHaveLength(2)
+})
 ```
-
-## Performance Tips
-
-1. **Use appropriate placement**: Use 'start' for new items, 'back' for chronological data
-2. **Batch operations**: Group multiple updates together when possible
-3. **Check initialization**: Always verify cache is initialized before operations
-4. **Optimistic updates**: Use cache helpers for immediate UI feedback
-5. **Error boundaries**: Handle errors gracefully and revert optimistic updates
-
-## Next Steps
-
-- Explore [Basic Operations](/examples/basic-operations) for fundamental usage
-- Learn [Deep Operations](/examples/deep-operations) for complex data structures
-- Master [Advanced Patterns](/examples/advanced-patterns) for production applications

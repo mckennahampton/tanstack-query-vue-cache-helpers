@@ -1,123 +1,97 @@
 # API Reference
 
-## Overview
-
-TanStack Query Cache Helpers provides a comprehensive set of utilities for efficiently managing TanStack Query cache mutations. The library is built with a modular architecture:
-
-- **Core Package**: Framework-agnostic cache manipulation functions
-- **Vue Package**: Vue-specific composables that wrap the core functionality
-- **React Package**: React-specific hooks that wrap the core functionality
-
-## Architecture
-
-```
-@tanstack-query-cache-helpers/
-├── core/          # Framework-agnostic core functions
-├── vue/           # Vue-specific composables
-└── react/         # React-specific hooks
-```
-
-## Main Functions
-
-### Vue: `useTanstackCacheHelpers<T>(queryKey)`
-
-The main composable that provides all cache manipulation functions for a specific query key.
+## `useCacheHelpers`
 
 ```typescript
-import { useTanstackCacheHelpers } from '@tanstack-query-cache-helpers/vue'
+import { useCacheHelpers } from '@tanstack-query-cache-helpers/vue' // or /react
 
-const helpers = useTanstackCacheHelpers<User>(['users'])
+const users = useCacheHelpers<User>(queryKey, options)
 ```
 
-### React: `useTanstackCacheHelpers<T>(queryKey)`
+Returns the [helpers](#helpers) for one cached query. Call it where you'd call `useQueryClient`: in `setup` in Vue, or in a component or hook in React.
 
-The main hook that provides all cache manipulation functions for a specific query key.
+`queryKey` is the query's full key. In Vue it can contain refs, so `['users', page]` always changes the page being shown.
+
+## `createCacheHelpers`
 
 ```typescript
-import { useTanstackCacheHelpers } from '@tanstack-query-cache-helpers/react'
+import { createCacheHelpers } from '@tanstack-query-cache-helpers/vue' // or /react, or /core
 
-const helpers = useTanstackCacheHelpers<User>(['users'])
+const users = createCacheHelpers<User>(queryClient, queryKey, options)
 ```
 
-**Returns:**
-- `queryClient`: The TanStack Query client instance
-- `isQueryInitialized()`: Check if the query cache is initialized
-- `addToCache()`: Add items to the cache
-- `updateItem()`: Update existing items in the cache
-- `removeItem()`: Remove items from the cache
-- `refreshCache()`: Refresh the entire cache with new data
-- `clearCache()`: Clear the entire cache
-- `refreshDeepItem()`: Update nested items within cache objects
-- `removeDeepItem()`: Remove nested items from cache objects
-- `refreshPartialItem()`: Update specific properties of cache items
-- `removeSubItem()`: Remove items from nested arrays
+The same helpers for code outside a component, such as a websocket handler. `core` has only this function. It works with any TanStack Query adapter, including Angular, Svelte, Solid, Preact and Lit, and with plain JavaScript. See [other frameworks](/examples/#other-frameworks).
 
-## Recommended Usage Pattern
+## Helpers
 
-The best practice is to use cache helpers inside the `onSuccess` callback of your mutations:
+### `upsert(items, { at })`
+
+Merges each item into the cached item with the same id, or adds it when there isn't one.
 
 ```typescript
-// Vue
-const createUserMutation = useMutation({
-  mutationFn: createUser,
-  onSuccess: (response) => {
-    helpers.addToCache({
-      item: response.data,
-      placement: 'start'
-    })
-  }
-})
-
-// React
-const createUserMutation = useMutation({
-  mutationFn: createUser,
-  onSuccess: (response) => {
-    helpers.addToCache({
-      item: response.data,
-      placement: 'start'
-    })
-  }
-})
+users.upsert(user)
+users.upsert([user, otherUser], { at: 'end' })
 ```
 
-This ensures:
-- **Real Data**: You're using the actual server response data
-- **Consistency**: Cache stays in sync with the server
-- **Error Handling**: Cache updates only happen on successful mutations
+New items go to the `'start'` of the list unless `at` is `'end'`.
 
-## Function Categories
+### `update(items)`
 
-### Basic Operations
-- [addToCache](/api/core-functions#addtocache) - Add new items to the cache
-- [updateItem](/api/core-functions#updateitem) - Update existing items
-- [removeItem](/api/core-functions#removeitem) - Remove items from the cache
-- [clearCache](/api/core-functions#clearcache) - Clear the entire cache
+Merges each item into the cached item with the same id. Items that aren't cached are ignored, which suits a filtered list that a new item might not belong in.
 
-### Cache Management
-- [refreshCache](/api/core-functions#refreshcache) - Replace cache with new data
-- [isQueryInitialized](/api/core-functions#isqueryinitialized) - Check cache initialization
+```typescript
+users.update({ id: 1, name: 'Ada' }) // only the name changes
+```
 
-### Deep Operations
-- [refreshDeepItem](/api/core-functions#refreshdeepitem) - Update nested objects
-- [removeDeepItem](/api/core-functions#removedeepitem) - Remove nested objects
-- [refreshPartialItem](/api/core-functions#refreshpartialitem) - Update specific properties
-- [removeSubItem](/api/core-functions#removesubitem) - Remove items from nested arrays
+### `remove(ids)`
 
-## Type Definitions
+```typescript
+users.remove(1)
+users.remove([1, 2])
+```
 
-All functions are fully typed with TypeScript interfaces. See the [Types](/api/types) page for detailed type definitions.
+### `within(id, field, options)`
 
-## Error Handling
+The same helpers for a list held by one item. It takes the [options](#options) below, except `listKey`, and can be chained.
 
-The library handles common error scenarios:
+```typescript
+users.within(userId, 'posts').upsert(post)
+users.within(userId, 'posts').within(postId, 'comments').remove(commentId)
+```
 
-- **Uninitialized Cache**: Functions gracefully handle cases where the query cache hasn't been initialized yet
-- **Type Safety**: Full TypeScript support prevents runtime errors
-- **Framework Integration**: Proper integration with Vue's reactivity system and React's state management
+If the item isn't cached, or its list hasn't been loaded, nothing happens.
 
-## Performance Considerations
+## Options
 
-- **Minimal Re-renders**: Only affected components re-render when cache changes
-- **Efficient Updates**: Updates only the specific data that changed
-- **Memory Management**: Proper cleanup and memory management
-- **Batch Operations**: Support for batch updates when needed
+| Option | Default | What it does |
+| --- | --- | --- |
+| `id` | `'id'` | The property that identifies an item, or a function that returns its id |
+| `sort` | none | A compare function that keeps the list in order after every change. Takes the place of `at` |
+| `tree` | none | For items nested to any depth: `children` is the property that holds an item's children, and `parentId` the one that holds its parent's id |
+| `listKey` | `'data'` | Where the list is when a query, or a page of an infinite query, holds an object |
+
+## How changes are made
+
+- **Updates merge.** Fields missing from the new item keep their cached value.
+- **Ids are compared as strings**, so `'5'` from a route matches `5` from an API. Items without an id never match.
+- **Only what changed gets a new reference.** The item is copied along with every list and item above it, which is what makes the framework render it.
+- **A query that hasn't loaded is left alone.** Its first fetch will include the change.
+- **A query with no list throws a `TypeError`** that names the query, since that's a mistake in the key or `listKey`.
+
+### In a tree
+
+- A new item goes under its parent, or at the top level when its parent id is empty (`null`, `undefined`, `0` or `''`).
+- An item whose parent id changes moves there, along with its children.
+- An item whose parent isn't cached is left out.
+- Removing an item removes its children.
+
+### In paginated and infinite queries
+
+- `update` and `remove` find an item on any page of an infinite query.
+- `upsert` adds to the first page, or to the last with `{ at: 'end' }`.
+- `sort` orders all the loaded pages as one list and keeps their sizes.
+- Counts such as `total` stay as the server sent them.
+
+## Types
+
+`CacheHelpers<T>`, `QueryOptions<T>`, `ListOptions<T>`, `UpsertOptions`, `ListField<T>`, `ListItem<T, K>` and `Id` are exported from every package.
