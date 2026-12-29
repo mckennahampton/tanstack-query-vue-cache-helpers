@@ -1,60 +1,51 @@
-export interface IAddToCache<T> {
-    item: T,
-    placement?: 'start' | 'back'
+export type Id = string | number
+
+/** The keys of T that hold a list of objects, such as a user's `posts` */
+export type ListField<T> = {
+    [K in keyof T]-?: NonNullable<T[K]> extends readonly object[] ? K : never
+}[keyof T]
+
+/** The type of the items in one of T's lists */
+export type ListItem<T, K extends keyof T> = NonNullable<T[K]> extends readonly (infer U extends object)[] ? U : never
+
+export interface ListOptions<T extends object> {
+    /** The property that identifies an item, or a function that returns its id. Defaults to `id` */
+    id?: keyof T | ((item: T) => unknown)
+
+    /** For items nested inside each other to any depth: where an item keeps its children, and its parent's id */
+    tree?: {
+        children: ListField<T>
+        parentId: keyof T
+    }
+
+    /** Keeps the list in this order after every change. Takes the place of `at` */
+    sort?: (a: T, b: T) => number
 }
 
-export interface IUpdateItem<T> {
-    item: T,
-    identityKey: keyof T
+export interface QueryOptions<T extends object> extends ListOptions<T> {
+    /** Where the list is in a query, or a page of an infinite query, that holds an object. Defaults to `data` */
+    listKey?: string
 }
 
-export interface IFrameworkAdapter {
-    nextTick: () => Promise<void>
+export interface UpsertOptions {
+    /** Which end of the list new items go to. Defaults to `start` */
+    at?: 'start' | 'end'
 }
 
-export interface IRefreshCache<T> {
-    items: T[],
-    identityKey?: keyof T,
-    newItemsLocation?: 'front' | 'back',
-    findFn?: (cacheItem: T, newItem: T) => boolean
-}
+export interface CacheHelpers<T extends object> {
+    /** Merge each item into the cached item with the same id, or add it when there isn't one */
+    upsert: (items: T | T[], options?: UpsertOptions) => void
 
-export interface IRefreshDeepItem<T> {
-    item: T,
-    childKey: keyof T,
-    parentKey: keyof T,
-    identityKey?: keyof T,
-    findFn?: (cacheItem: T, newItem: T) => boolean
-}
+    /** Merge each item into the cached item with the same id. Items that aren't cached are ignored */
+    update: (items: Partial<T> | Partial<T>[]) => void
 
-export interface IRemoveDeepItem<T> {
-    targetKeyValue: T | number,
-    childKey: keyof T,
-    parentKey: keyof T,
-    identityKey?: keyof T
-}
+    /** Remove items by id */
+    remove: (ids: Id | Id[]) => void
 
-export interface IRemoveItem<T> {
-    target: number | number[] | string | string[],
-    identityKey?: keyof T,
-}
-
-export interface IRemoveSubItem<T, U> {
-    targetKeyValue: string | number,
-    identityKey?: keyof T,
-    subItemsKey: keyof T,
-    removalKeyValue: U[keyof U],
-    removalKey?: keyof U
-}
-
-export interface IRefreshPartialItem<T, U> {
-    targetKeyValue: string | number,
-    identityKey?: keyof T,
-    updateKey: keyof T,
-    updatedContent: U,
-    updatedItemsIdentityKey?: keyof U,
-    treatArrayAsObject?: boolean,
-    debug?: boolean,
-    findFn?: (cacheItem: T, targetValue: any) => boolean,
-    subItemFindFn?: (subItem: U, newItem: U) => boolean
+    /** The same helpers for a list held by one item, such as one user's `posts` */
+    within: <K extends ListField<T>>(
+        id: Id,
+        field: K,
+        options?: ListOptions<ListItem<T, K>>,
+    ) => CacheHelpers<ListItem<T, K>>
 }

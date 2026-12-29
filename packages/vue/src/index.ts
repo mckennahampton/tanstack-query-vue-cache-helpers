@@ -1,1 +1,2 @@
-export * from './composables/useTanstackCacheHelpers' 
+export * from '@tanstack-query-cache-helpers/core'
+export { useCacheHelpers } from './useCacheHelpers'
