@@ -1,7 +1,19 @@
 {
   "name": "@tanstack-query-cache-helpers/core",
   "version": "0.1.0",
-  "description": "Core framework-agnostic functionality for TanStack Query cache helpers",
+  "description": "Update items in a TanStack Query cache in place, at any depth, without refetching",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mckennahampton/tanstack-query-vue-cache-helpers.git",
+    "directory": "packages/core"
+  },
+  "keywords": [
+    "tanstack",
+    "tanstack-query",
+    "query-core",
+    "cache"
+  ],
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -15,6 +27,9 @@
       "import": "./dist/index.mjs",
       "require": "./dist/index.js"
     }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsup src/index.ts",
@@ -36,4 +51,4 @@
     "rimraf": "^5.0.0",
     "vitest": "^3.0.0"
   }
-} 
+}

@@ -1,7 +1,19 @@
 {
   "name": "@tanstack-query-cache-helpers/react",
   "version": "0.1.0",
-  "description": "React-specific implementation of TanStack Query cache helpers",
+  "description": "Update items in a TanStack Query cache in place, at any depth, without refetching. For React",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mckennahampton/tanstack-query-vue-cache-helpers.git",
+    "directory": "packages/react"
+  },
+  "keywords": [
+    "tanstack",
+    "tanstack-query",
+    "react-query",
+    "cache"
+  ],
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -9,6 +21,16 @@
   "files": [
     "dist"
   ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
@@ -18,13 +40,14 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },
+  "dependencies": {
+    "@tanstack-query-cache-helpers/core": "workspace:^"
+  },
   "peerDependencies": {
-    "@tanstack-query-cache-helpers/core": "workspace:*",
     "@tanstack/react-query": "^5.0.0",
-    "react": "^18.0.0"
+    "react": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
-    "@tanstack-query-cache-helpers/core": "workspace:*",
     "@tanstack/react-query": "^5.0.0",
     "@testing-library/react": "^14.0.0",
     "@types/react": "^18.0.0",
