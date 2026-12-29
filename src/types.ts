@@ -1,3 +1,8 @@
+/**
+ * The types an app sees when it uses createCacheHelpers. The comments on them are what an editor shows for each option
+ * and helper, so they're written for someone using the package.
+ */
+
 export type Id = string | number
 
 /**

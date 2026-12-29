@@ -1,9 +1,9 @@
 import '@angular/compiler'
 import { Component } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing'
-import { injectQuery, provideTanStackQuery, QueryClient } from '@tanstack/angular-query'
 import { menusQuery, outline, testRendering } from './suite'
+import { injectQuery, provideTanStackQuery, QueryClient } from '@tanstack/angular-query'
+import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing'
 
 class Menus {
     query = injectQuery(() => menusQuery)

@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
-import { createApp, defineComponent, ref } from 'vue'
-import { QueryClient, useQuery, VueQueryPlugin } from '@tanstack/vue-query'
 import { createCacheHelpers } from '../../src'
+import { createApp, defineComponent, ref } from 'vue'
 import { menusQuery, outline, testRendering } from './suite'
+import { QueryClient, useQuery, VueQueryPlugin } from '@tanstack/vue-query'
 
 const mount = (setup: () => () => string) => {
     const client = new QueryClient()

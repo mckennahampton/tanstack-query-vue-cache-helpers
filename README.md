@@ -95,6 +95,13 @@ After a mutation you can refetch the whole query, or write the server's response
 
 These helpers do that copying, and leave everything else in the cache as it was.
 
+## How it compares to Normy
+
+[Normy](https://github.com/klis87/normy) tracks every cached object by its id, and updates it in every query that holds it. These helpers change the one query you name.
+
+- **Choose Normy** when the same objects appear in many queries and one response should update them all. You set it up for the whole app. Ids have to be unique across that app, or you supply a function that makes them so, and adding or removing list items takes some extra configuration.
+- **Choose these helpers** when you know which query to change and don't want to set anything up. Ids only have to be unique within a list or tree, so ordinary database ids work, even when user 1 holds post 1.
+
 ## Documentation
 
 - [Getting Started](docs/getting-started.md)

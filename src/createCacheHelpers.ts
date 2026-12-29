@@ -1,3 +1,11 @@
+/**
+ * The package's one function: upsert, update, remove and within for the items in a cached query. An app calls it with
+ * its QueryClient and a query key, then uses the helpers where a change is known, usually a mutation's onSuccess.
+ *
+ * TanStack Query leaves this to a setQueryData callback written by hand for each query, and one that changes an item in
+ * place updates the cache without updating the screen. This module finds the list inside the query and writes the
+ * result back. listOperations works out what the list becomes.
+ */
 import { listOperations, toKey } from './listOperations'
 import { type CacheClient, type CacheHelpers, type ListItem, type ListOptions, type QueryOptions } from './types'
 
@@ -18,28 +26,34 @@ const helpersFor = <T extends object>(apply: (change: Change<T>) => void, option
             type Nested = ListItem<T, typeof field>
             const ownerKey = toKey(id)
 
-            return helpersFor<Nested>(change => apply(pages => mapPages(pages, item => {
-                const nested = item[field] as unknown
+            // Changing the nested list changes the item that holds it, so the change goes through that item's own list
+            const applyToNested = (change: Change<Nested>) => apply(pages => mapPages(pages, item => {
+                if (ownerKey === null || keyOf(item) !== ownerKey) return item
 
                 // A list that isn't there hasn't been loaded, and adding to it would make it look complete
-                if (ownerKey === null || keyOf(item) !== ownerKey || !Array.isArray(nested)) return item
+                const nested = item[field] as unknown
+                if (!Array.isArray(nested)) return item
 
-                const [next] = change([nested])
+                const next = change([nested])[0]
+                if (next === nested) return item
 
-                return next === nested ? item : { ...item, [field]: next }
-            })), nestedOptions)
+                return { ...item, [field]: next }
+            }))
+
+            return helpersFor<Nested>(applyToNested, nestedOptions)
         },
     }
 }
 
+/** What holds a list: the array itself, or an object with the array under `listKey` */
 type Holder = Record<string, unknown> | unknown[]
 
 const isInfinite = (data: Holder): data is { pages: Holder[], pageParams: unknown[] } =>
     !Array.isArray(data) && Array.isArray(data.pages) && Array.isArray(data.pageParams)
 
 /**
- * Helpers that change the items in a cached query in place of refetching it. The query can hold an array, an object
- * with the array under `listKey` (a paginated response), or an infinite query's pages of either.
+ * Helpers that change the items in a cached query without refetching it. The query can hold an array, an object with
+ * the array under `listKey` (a paginated response), or an infinite query's pages of either.
  *
  * A query that hasn't loaded is left alone, since its first fetch will bring the change with it.
  */
@@ -55,24 +69,31 @@ export const createCacheHelpers = <T extends object>(
         throw new TypeError(`Cache helpers found no list in the "${String(queryKey[0])}" query. It has to hold an array, or an object with one under "${listKey}" (see the listKey option).`)
     }
 
-    return helpersFor<T>(change => {
+    const applyToQuery = (change: Change<T>) => {
+        // Returning undefined from this callback tells TanStack Query that there's nothing to update
         queryClient.setQueryData(queryKey, (data?: Holder | null) => {
             if (data === undefined || data === null) return undefined
 
+            // Take the list out of each page. A query that isn't infinite counts as one page
             const holders = isInfinite(data) ? data.pages : [data]
             const pages = holders.map(listIn)
-            const next = change(pages)
 
-            // Returning undefined tells TanStack Query that there's nothing to update
-            if (next === pages) return undefined
+            const nextPages = change(pages)
+            if (nextPages === pages) return undefined
 
+            // Put the lists that changed back where they came from
             const nextHolders = holders.map((holder, index) => {
-                if (next[index] === pages[index]) return holder
+                if (nextPages[index] === pages[index]) return holder
+                if (Array.isArray(holder)) return nextPages[index]
 
-                return Array.isArray(holder) ? next[index] : { ...holder, [listKey]: next[index] }
+                return { ...holder, [listKey]: nextPages[index] }
             })
 
-            return isInfinite(data) ? { ...data, pages: nextHolders } : nextHolders[0]
+            if (isInfinite(data)) return { ...data, pages: nextHolders }
+
+            return nextHolders[0]
         })
-    }, options)
+    }
+
+    return helpersFor<T>(applyToQuery, options)
 }

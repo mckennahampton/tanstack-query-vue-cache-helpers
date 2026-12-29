@@ -1,5 +1,5 @@
-import { QueryClient, QueryObserver } from '@tanstack/query-core'
 import { menusQuery, outline, testRendering } from './suite'
+import { QueryClient, QueryObserver } from '@tanstack/query-core'
 
 testRendering('Plain JavaScript', () => {
     const client = new QueryClient()

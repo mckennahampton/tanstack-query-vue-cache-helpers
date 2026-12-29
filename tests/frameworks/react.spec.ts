@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { menusQuery, outline, testRendering } from './suite'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 
 const Menus = () => outline(useQuery(menusQuery).data)
 

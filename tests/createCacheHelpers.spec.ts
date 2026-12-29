@@ -1,5 +1,5 @@
-import { QueryClient } from '@tanstack/query-core'
 import { describe, expect, it, vi } from 'vitest'
+import { QueryClient } from '@tanstack/query-core'
 import { createCacheHelpers, type ListOptions, type QueryOptions } from '../src'
 
 interface Post { id: number, title: string }

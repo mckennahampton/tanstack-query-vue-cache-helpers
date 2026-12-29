@@ -1,6 +1,6 @@
 import { render } from 'solid-js/web'
-import { QueryClient, useQuery } from '@tanstack/solid-query'
 import { menusQuery, outline, testRendering } from './suite'
+import { QueryClient, useQuery } from '@tanstack/solid-query'
 
 testRendering('Solid', () => {
     const client = new QueryClient()

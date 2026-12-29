@@ -1,7 +1,7 @@
-import { mount, unmount } from 'svelte'
-import { QueryClient } from '@tanstack/svelte-query'
 import Menus from './Menus.svelte'
+import { mount, unmount } from 'svelte'
 import { testRendering } from './suite'
+import { QueryClient } from '@tanstack/svelte-query'
 
 testRendering('Svelte', () => {
     const client = new QueryClient()

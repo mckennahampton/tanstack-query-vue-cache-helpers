@@ -100,7 +100,7 @@ git checkout -b feature/your-feature-name
 - Write your code following the existing patterns
 - Add tests for new functionality
 - Update documentation as needed
-- Follow the TypeScript and ESLint configurations
+- Follow the TypeScript configuration
 
 ### 3. Commit Your Changes
 
@@ -157,7 +157,6 @@ Brief description of the changes
 ### High Priority
 
 - **Performance optimizations**: Improve cache operation performance
-- **Additional framework support**: React, Svelte, etc.
 - **Enhanced error handling**: Better error messages and recovery
 - **Advanced caching patterns**: More sophisticated cache management strategies
 

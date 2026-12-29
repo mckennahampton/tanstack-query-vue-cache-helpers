@@ -1,6 +1,6 @@
 import { h, render } from 'preact'
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/preact-query'
 import { menusQuery, outline, testRendering } from './suite'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/preact-query'
 
 const Menus = () => h('p', null, outline(useQuery(menusQuery).data))
 

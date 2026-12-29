@@ -1,6 +1,6 @@
 import { html, LitElement } from 'lit'
-import { createQueryController, QueryClient } from '@tanstack/lit-query'
 import { menusQuery, outline, testRendering } from './suite'
+import { createQueryController, QueryClient } from '@tanstack/lit-query'
 
 class Menus extends LitElement {
     client = new QueryClient()
